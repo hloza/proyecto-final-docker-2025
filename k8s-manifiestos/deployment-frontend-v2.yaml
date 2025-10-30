@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-voto-v2
+  namespace: miapp-votacion
+  labels:
+    app: frontend-voto
+    version: v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend-voto
+      version: v2
+  template:
+    metadata:
+      labels:
+        app: frontend-voto
+        version: v2
+    spec:
+      containers:
+      - name: frontend-voto
+        image: miapp/frontend-voto:v2
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 80
+        env:
+        - name: REDIS_HOST
+          value: "almacenamiento-mensajes-svc"
+        resources:
+          limits:
+            cpu: "0.5"
+            memory: "128Mi"

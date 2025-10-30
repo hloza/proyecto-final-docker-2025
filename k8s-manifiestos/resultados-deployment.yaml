@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resultados-voto
+  namespace: miapp-votacion
+  labels:
+    app: resultados-voto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: resultados-voto
+  template:
+    metadata:
+      labels:
+        app: resultados-voto
+    spec:
+      containers:
+      - name: resultados-voto
+        image: miapp/resultados-voto:v1
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 80
+        env:
+        - name: DB_HOST
+          value: "base-datos-votacion-svc"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "postgres"
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: password
+        resources:
+          limits:
+            cpu: "0.5"
+            memory: "128Mi"

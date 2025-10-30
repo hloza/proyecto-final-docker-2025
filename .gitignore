@@ -1,0 +1,38 @@
+# Directorios de Docker
+.docker/
+
+# Archivos de secretos (NO SUBIR CONTRASEÑAS)
+secrets/
+*.env
+
+# Node modules
+node_modules/
+npm-debug.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg
+*.egg-info
+dist/
+build/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: frontend-voto-rs
+  namespace: miapp-votacion
+  labels:
+    app: frontend-voto
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: frontend-voto
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend-voto
+        tier: frontend
+    spec:
+      containers:
+      - name: frontend-voto
+        image: miapp/frontend-voto:v1
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 80

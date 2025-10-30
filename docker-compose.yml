@@ -1,0 +1,122 @@
+services:
+  frontend-voto:
+    build: 
+      context: ./frontend-voto
+      target: dev
+    image: miapp/frontend-voto:v1
+    container_name: frontend-voto
+    depends_on:
+      almacenamiento-mensajes:
+        condition: service_healthy
+    healthcheck: 
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    volumes:
+     - ./frontend-voto:/usr/local/app
+    ports:
+      - "8080:80"
+    networks:
+      - red-frontend
+      - red-backend
+    environment:
+      - REDIS_HOST=almacenamiento-mensajes
+
+  resultados-voto:
+    build: ./resultados-voto
+    image: miapp/resultados-voto:v1
+    container_name: resultados-voto
+    # use nodemon rather than node for local dev
+    entrypoint: nodemon --inspect=0.0.0.0 server.js
+    depends_on:
+      base-datos-votacion:
+        condition: service_healthy 
+    volumes:
+      - ./resultados-voto:/usr/local/app
+    ports:
+      - "8081:80"
+      - "127.0.0.1:9229:9229"
+    networks:
+      - red-frontend
+      - red-backend
+    environment:
+      - PORT=80
+      - DB_HOST=base-datos-votacion
+      - DB_PORT=5432
+      - DB_NAME=postgres
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+
+  procesador-votos:
+    build:
+      context: ./procesador-votos
+    image: miapp/procesador-votos:v1
+    container_name: procesador-votos
+    depends_on:
+      almacenamiento-mensajes:
+        condition: service_healthy 
+      base-datos-votacion:
+        condition: service_healthy 
+    networks:
+      - red-backend
+    environment:
+      - REDIS_HOST=almacenamiento-mensajes
+      - DB_HOST=base-datos-votacion
+      - DB_PORT=5432
+      - DB_NAME=postgres
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+
+  almacenamiento-mensajes:
+    image: redis:alpine
+    container_name: almacenamiento-mensajes
+    volumes:
+      - "./healthchecks:/healthchecks"
+    healthcheck:
+      test: /healthchecks/redis.sh
+      interval: "5s"
+    networks:
+      - red-backend
+    ports:
+      - "6379:6379"
+  base-datos-votacion:
+    image: postgres:15-alpine
+    container_name: base-datos-votacion
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+      POSTGRES_DB: "postgres"
+    volumes:
+      - "db-data:/var/lib/postgresql/data"
+      - "./healthchecks:/healthchecks"
+    healthcheck:
+      test: /healthchecks/postgres.sh
+      interval: "5s"
+    networks:
+      - red-backend
+    ports:
+      - "5432:5432"
+
+  # this service runs once to seed the database with votes
+  # it won't run unless you specify the "seed" profile
+  # docker compose --profile seed up -d
+  seed:
+    build: ./seed-data
+    profiles: ["seed"]
+    depends_on:
+      frontend-voto:
+        condition: service_healthy 
+    networks:
+      - front-tier
+    restart: "no"
+
+volumes:
+  db-data:
+
+networks:
+  red-frontend:
+    driver: bridge
+  red-backend:
+    driver: bridge
